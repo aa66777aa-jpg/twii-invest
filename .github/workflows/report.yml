@@ -44,8 +44,8 @@ jobs:
             all) run daily; run weekly; run monthly ;;
             auto)
               run daily
-              if [ "$dow" = 5 ]; then run weekly; fi       # 週五：週報
-              if [ "$dom" -le 7 ]; then run monthly; fi    # 每月前 7 天：月報（同月覆寫，最後一次含完整第一週）
+              run weekly    # 每天更新，確保觸發點與倍數不落後
+              run monthly   # 每天更新，同月覆寫（_save 已清舊檔）
               ;;
           esac
 
