@@ -6,7 +6,7 @@
 uv sync
 uv run report.py daily        # 日報：今天是否為本月相對低價的買點 → reports/daily/YYYY-MM-DD.md
 uv run report.py weekly       # 週報（不加參數也是週報）→ reports/weekly/YYYY-MM-DD.md
-uv run report.py monthly      # 月報：本月正式倍數、上月回顧 → reports/monthly/YYYY-MM.md
+uv run report.py monthly      # 月報：本月正式倍數、本月統計 → reports/monthly/YYYY-MM.md
 uv run report.py weekly --no-update  # 使用快取資料，三種報告都適用
 uv run backtest.py 2010       # 回測：純定期定額 vs 加碼規則
 ```

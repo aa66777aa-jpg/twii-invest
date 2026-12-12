@@ -4,7 +4,7 @@
 各類報告只保留最新一份（舊檔在存新檔時刪除，歷史可從 git 查）。
 - daily   → reports/daily/YYYY-MM-DD.md   今天是不是本月相對低價的買點（不改倍數）
 - weekly  → reports/weekly/YYYY-MM-DD.md  本月建議倍數、觸發點、歷史類似情況
-- monthly → reports/monthly/YYYY-MM.md    本月正式倍數（第一週判斷）、上月回顧
+- monthly → reports/monthly/YYYY-MM.md    本月正式倍數（第一週判斷）、本月統計
 """
 import sys
 from pathlib import Path
@@ -169,23 +169,23 @@ def monthly(get):
     latest, _ = strategy.multiplier(df.iloc[-1], df.iloc[-2])
     month_text, _ = analysis.monthly_trend(mdf)
 
-    # 上月回顧
-    pm = cur - 1
-    m_idx = mdf.index.to_period("M")
+    # 本月統計（截至最新交易日）
+    as_of = ddf.index[-1].date()
+    cdays = ddf[ddf.index.to_period("M") == cur]
+    prev_days = ddf[ddf.index.to_period("M") < cur]
     review = []
-    if (m_idx == pm).any() and (m_idx == pm - 1).any():
-        pr = mdf[m_idx == pm].iloc[0]
-        pchg = pr["close"] / mdf[m_idx == pm - 1].iloc[0]["close"] - 1
-        pdays = ddf[ddf.index.to_period("M") == pm]
-        low_day = pdays["close"].idxmin()
+    if not cdays.empty and not prev_days.empty:
+        cclose = cdays["close"].iloc[-1]
+        cchg = cclose / prev_days["close"].iloc[-1] - 1
+        low_day = cdays["close"].idxmin()
         review += [
-            f"- 收盤 {pr['close']:,.0f}（{pchg:+.1%}），月內高 {pr['high']:,.0f} / 低 {pr['low']:,.0f}；"
-            f"最低收盤 {pdays['close'].min():,.0f}（{low_day.date()}）",
+            f"- 收盤 {cclose:,.0f}（{cchg:+.1%}），月內高 {cdays['high'].max():,.0f} / 低 {cdays['low'].min():,.0f}；"
+            f"最低收盤 {cdays['close'].min():,.0f}（{low_day.date()}）",
         ]
-        sig_rows = [(ts, analysis.signal_values(ddf, ts)[:3]) for ts in pdays.index]
+        sig_rows = [(ts, analysis.signal_values(ddf, ts)[:3]) for ts in cdays.index]
         sig_rows = [(ts, v) for ts, v in sig_rows if analysis.is_signal(*v)]
         if sig_rows:
-            review += ["", f"上月出現相對低價訊號的日子（日K < {config.KD_OVERSOLD}、"
+            review += ["", f"本月出現相對低價訊號的日子（日K < {config.KD_OVERSOLD}、"
                        f"收盤創近 {config.DAILY_LOW_DAYS} 日新低、比月初低 "
                        f"{config.DAILY_DIP_FROM_MONTH:.0%} 以上，任一成立）：", "",
                        f"| 日期 | 收盤 | 日K | 比月初 | {config.DAILY_LOW_DAYS} 日新低 |",
@@ -193,7 +193,7 @@ def monthly(get):
             review += [f"| {ts.date()} | {ddf.loc[ts, 'close']:,.0f} | {k:.0f} | {vs:+.1%} | "
                        f"{'✓' if low else ''} |" for ts, (k, vs, low) in sig_rows]
         else:
-            review.append("- 上月沒有出現相對低價訊號（月底照常買進）")
+            review.append("- 本月尚未出現相對低價訊號")
     else:
         review.append("- 資料不足")
 
@@ -204,7 +204,7 @@ def monthly(get):
         *[f"- {r}" for r in reasons],
         *([f"- 最新一週規則為 {latest:g}x，與月初不同；以週報為準"] if latest != mult else []),
         "",
-        f"## 上月回顧（{pm.year}-{pm.month:02d}）",
+        f"## 本月統計（{cur.year}-{cur.month:02d}，截至 {as_of}）",
         *review,
         "",
         "## 月線大方向",
