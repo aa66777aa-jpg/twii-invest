@@ -19,7 +19,7 @@
 ## 3. 視覺化儀表板（`docs/index.html`）
 
 - 由 `uv run report.py` 產生單一自包含（零外部依賴、可離線與 GitHub Pages 直接檢視）HTML 儀表板，直接覆寫 `docs/index.html`（歷史版本由 git 紀錄查）。
-- 自動執行：GitHub Actions（`.github/workflows/report.yml`）週一到週五每日更新 `docs/index.html`，有變動才 commit 回 repo；搭配 GitHub Pages（來源 `main` 分支 `/docs`）直接以網頁檢視。時間一律以台北時間計（`TZ=Asia/Taipei`），cron 設在台北 14:07、16:23、21:37（對應 UTC 06:07、08:23、13:37）。
+- 自動執行：GitHub Actions（`.github/workflows/report.yml`）週一到週五每日更新 `docs/index.html`，有變動才 commit 回 repo；由 `.github/workflows/pages.yml` 部署 `docs/` 到 GitHub Pages 直接以網頁檢視。時間一律以台北時間計（`TZ=Asia/Taipei`），cron 設在台北 14:07、16:23、21:37（對應 UTC 06:07、08:23、13:37）。
 
 頁面由上而下依決策順序分為七個區塊（不重複資訊）：
 

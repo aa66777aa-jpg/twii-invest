@@ -19,7 +19,7 @@ uv run backtest.py 2010       # 回測：純定期定額 vs 加碼規則
 
 Repo：<https://github.com/aa66777aa-jpg/twii-invest>。週一到週五台北時間 14:07 自動更新 `docs/index.html`（另設 16:23、21:37 備援時段因應 GitHub Actions 排程延遲），有更新時 commit 回 repo。
 
-首次啟用網頁檢視：到 GitHub repo 的 **Settings → Pages → Build and deployment**，將 Source 設為 **Deploy from a branch**、Branch 選 **main**、資料夾選 **/docs** 即可。
+首次啟用網頁檢視：到 GitHub repo 的 **Settings → Pages → Build and deployment**，將 Source 設為 **GitHub Actions** 即可（由 `.github/workflows/pages.yml` 部署 `docs/`）。
 
 雲端用 Python 3.12（Ubuntu 已無 3.9），程式仍須相容 3.9。
 
@@ -39,7 +39,7 @@ twii-invest/
 ├── report.py           # 產生單一視覺化儀表板 docs/index.html
 ├── backtest.py         # 回測與參數敏感度
 ├── pyproject.toml / uv.lock / justfile
-├── .github/workflows/  # report.yml：每日自動更新儀表板
+├── .github/workflows/  # report.yml：每日自動更新儀表板；pages.yml：部署 GitHub Pages
 ├── twii/               # config（規則參數）、data、indicators、strategy、analysis、dashboard
 ├── data/               # 日線、週線、月線快取 CSV（不進 git）
 └── docs/               # index.html（GitHub Pages 單一視覺化儀表板）
