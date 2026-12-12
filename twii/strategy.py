@@ -60,6 +60,10 @@ def assess(row, prev, mult):
         cons.append(f"收盤低於 26 週均線 {row['ma26']:,.0f}，上方有壓力")
     if row["k"] > config.KD_OVERBOUGHT:
         cons.append(f"週 K {row['k']:.0f} 位於過熱區")
+    dead = prev is not None and prev["k"] >= prev["d"] and row["k"] < row["d"]
+    heat = (row["close"] / row["ma52"] - 1) if pd.notna(row["ma52"]) else 0
+    if dead and max(row["k"], prev["k"]) > config.KD_OVERBOUGHT and heat > config.OVERHEAT_ABOVE_MA52:
+        cons.append(f"高於年線 {heat:.1%} 且週 KD 高檔死亡交叉（K {row['k']:.0f}），高檔動能轉弱、切勿追高")
 
     if mult >= 2.5:
         action = "積極加碼"

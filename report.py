@@ -1,6 +1,6 @@
 """日報 / 週報 / 月報：更新資料、計算指標並產生報告。
 
-用法：python3 report.py [daily|weekly|monthly] [--no-update]（預設 weekly）
+用法：uv run report.py [daily|weekly|monthly] [--no-update]（預設 weekly）
 各類報告只保留最新一份（舊檔在存新檔時刪除，歷史可從 git 查）。
 - daily   → reports/daily/YYYY-MM-DD.md   今天是不是本月相對低價的買點（不改倍數）
 - weekly  → reports/weekly/YYYY-MM-DD.md  本月建議倍數、觸發點、歷史類似情況
@@ -102,6 +102,7 @@ def daily(get):
 
 def weekly(get):
     df = indicators.add_all(get("W"))
+    as_of = get("D").index[-1].date()  # 用最新交易日當檔名，避免排程延遲到隔天或週末誤改日期
     row, prev = df.iloc[-1], df.iloc[-2]
     mult, reasons = strategy.multiplier(row, prev)
     action, pros, cons = strategy.assess(row, prev, mult)
@@ -113,9 +114,8 @@ def weekly(get):
         stat_lines.append(f"| {s['期間']} | {s['樣本週數']} | {s['上漲機率']:.0%} | "
                           f"{s['中位數']:+.1%} | {s['最差']:+.1%} | {s['最好']:+.1%} |")
 
-    today = pd.Timestamp.now(tz="Asia/Taipei").date()  # 雲端機器是 UTC，固定用台北時間
     lines = [
-        f"# 加權指數 TWII 週報 ({today})",
+        f"# 加權指數 TWII 週報 ({as_of})",
         "",
         f"- 本週收盤：**{row['close']:,.2f}**（{chg:+.2%}），週K日期 {row.name.date()}",
         f"- 52週高點：{row['high_52w']:,.2f}，回檔 {row['drawdown']:.1%}",
@@ -145,7 +145,7 @@ def weekly(get):
         "",
         "> 月線大方向、近 12 個月倍數紀錄見月報。" + FOOTER[2:],
     ]
-    _save("weekly", today, lines)
+    _save("weekly", as_of, lines)
 
 
 def monthly(get):
@@ -153,11 +153,19 @@ def monthly(get):
     mdf = indicators.add_all(get("M"))
     ddf = indicators.add_all(get("D"))
 
-    hist = analysis.multiplier_history(df)  # 本月以第一週判斷（正式規則）
-    cur = hist[-1][0]
-    first = df[df.index.to_period("M") == cur].index[0]
-    i = df.index.get_loc(first)
-    mult, reasons = strategy.multiplier(df.iloc[i], df.iloc[i - 1])
+    hist = analysis.multiplier_history(df)  # 歷史各月以第一週判斷（正式規則）
+    cur = ddf.index[-1].to_period("M")      # 以最新交易日決定當月，避免月初跨週停在上個月
+    in_month = df[df.index.to_period("M") == cur]
+    if not in_month.empty:
+        first = in_month.index[0]
+        i = df.index.get_loc(first)
+        mult, reasons = strategy.multiplier(df.iloc[i], df.iloc[i - 1])
+        basis = f"以 {first.date()} 當週判斷"
+    else:
+        # 月初 1 號不在週一時，週 K 仍屬跨月週；暫用最新一週，等本月第一週出現後覆寫
+        mult, reasons = strategy.multiplier(df.iloc[-1], df.iloc[-2])
+        basis = f"暫以跨月週 {df.index[-1].date()} 判斷，本月第一週開始後改以第一週為準"
+        hist = (hist + [(cur, mult)])[-len(hist):]
     latest, _ = strategy.multiplier(df.iloc[-1], df.iloc[-2])
     month_text, _ = analysis.monthly_trend(mdf)
 
@@ -192,7 +200,7 @@ def monthly(get):
     lines = [
         f"# 加權指數 TWII 月報 ({cur.year}-{cur.month:02d})",
         "",
-        f"## 本月投入倍數：{mult:g}x（以 {first.date()} 當週判斷）",
+        f"## 本月投入倍數：{mult:g}x（{basis}）",
         *[f"- {r}" for r in reasons],
         *([f"- 最新一週規則為 {latest:g}x，與月初不同；以週報為準"] if latest != mult else []),
         "",
@@ -215,7 +223,7 @@ def main():
     kind = args[0] if args else "weekly"
     run = {"daily": daily, "weekly": weekly, "monthly": monthly}.get(kind)
     if run is None:
-        sys.exit("用法：python3 report.py [daily|weekly|monthly] [--no-update]")
+        sys.exit("用法：uv run report.py [daily|weekly|monthly] [--no-update]")
     get = data.load if "--no-update" in sys.argv else (lambda r: data.update(r)[0])
     run(get)
 

@@ -1,0 +1,9 @@
+[project]
+name = "twii-invest"
+version = "0.1.0"
+description = "TWII 中長期定期定額投資工具（只買不賣，依市況調整倍數）"
+requires-python = ">=3.9"
+dependencies = [
+    "pandas>=1.5",
+    "requests>=2.28",
+]
