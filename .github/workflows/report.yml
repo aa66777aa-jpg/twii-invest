@@ -7,12 +7,6 @@ on:
     - cron: "23 8 * * 1-5"
     - cron: "37 13 * * 1-5"
   workflow_dispatch:
-    inputs:
-      kind:
-        description: "要跑的報告（auto = 依日期判斷）"
-        default: auto
-        type: choice
-        options: [auto, daily, weekly, monthly, all]
 
 permissions:
   contents: write
@@ -36,22 +30,12 @@ jobs:
           python-version: "3.12"
       - run: uv sync --locked
 
-      - name: 產生報告
-        run: |
-          kind="${{ inputs.kind || 'auto' }}"
-          run() { uv run --no-sync python report.py "$1"; }
-          case "$kind" in
-            daily|weekly|monthly) run "$kind" ;;
-            all|auto)
-              run daily
-              run weekly    # 每天更新，確保觸發點與倍數不落後
-              run monthly   # 每天更新，同月覆寫（_save 已清舊檔）
-              ;;
-          esac
+      - name: 產生視覺化儀表板
+        run: uv run --no-sync python report.py
 
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
-          git add -A reports
+          git add -A docs
           git diff --cached --quiet || { git commit -m "report: $(date +%F)"; git push; }
