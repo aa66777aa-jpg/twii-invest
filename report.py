@@ -182,18 +182,16 @@ def monthly(get):
             f"- 收盤 {cclose:,.0f}（{cchg:+.1%}），月內高 {cdays['high'].max():,.0f} / 低 {cdays['low'].min():,.0f}；"
             f"最低收盤 {cdays['close'].min():,.0f}（{low_day.date()}）",
         ]
-        sig_rows = [(ts, analysis.signal_values(ddf, ts)[:3]) for ts in cdays.index]
-        sig_rows = [(ts, v) for ts, v in sig_rows if analysis.is_signal(*v)]
-        if sig_rows:
-            review += ["", f"本月出現相對低價訊號的日子（日K < {config.KD_OVERSOLD}、"
-                       f"收盤創近 {config.DAILY_LOW_DAYS} 日新低、比月初低 "
-                       f"{config.DAILY_DIP_FROM_MONTH:.0%} 以上，任一成立）：", "",
-                       f"| 日期 | 收盤 | 日K | 比月初 | {config.DAILY_LOW_DAYS} 日新低 |",
-                       "|---|---|---|---|---|"]
-            review += [f"| {ts.date()} | {ddf.loc[ts, 'close']:,.0f} | {k:.0f} | {vs:+.1%} | "
-                       f"{'✓' if low else ''} |" for ts, (k, vs, low) in sig_rows]
-        else:
-            review.append("- 本月尚未出現相對低價訊號")
+        pct = ddf["close"].pct_change()
+        day_rows = [(ts, analysis.signal_values(ddf, ts)[:3]) for ts in cdays.index]
+        review += ["", f"本月交易日（低價訊號：日K < {config.KD_OVERSOLD}、"
+                   f"收盤創近 {config.DAILY_LOW_DAYS} 日新低、比月初低 "
+                   f"{config.DAILY_DIP_FROM_MONTH:.0%} 以上，任一成立）：", "",
+                   f"| 日期 | 收盤 | 漲跌 | 日K | 比月初 | {config.DAILY_LOW_DAYS} 日新低 | 低價訊號 |",
+                   "|---|---|---|---|---|---|---|"]
+        review += [f"| {ts.date()} | {ddf.loc[ts, 'close']:,.0f} | {pct[ts]:+.2%} | {k:.0f} | {vs:+.1%} | "
+                   f"{'✓' if low else ''} | {'✓' if analysis.is_signal(k, vs, low) else ''} |"
+                   for ts, (k, vs, low) in day_rows]
     else:
         review.append("- 資料不足")
 
