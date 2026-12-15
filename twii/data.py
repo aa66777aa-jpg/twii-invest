@@ -18,21 +18,26 @@ def _fetch_chunk(resolution, newest_ts, oldest_ts):
         "from": newest_ts,
         "to": oldest_ts,
     }
-    # 鉅亨偶爾回 502 等暫時性錯誤，重試幾次再放棄
+    # 鉅亨偶爾回 502 或 HTTP 200 但 data 為非 dict（例如 []）等暫時性異常，重試幾次再放棄
+    d = None
     for attempt in range(config.API_RETRIES + 1):
         try:
             r = requests.get(config.API_URL, params=params, timeout=30,
                              headers={"User-Agent": "Mozilla/5.0"})
             if r.status_code < 500:
-                break
-        except (requests.ConnectionError, requests.Timeout):
+                r.raise_for_status()
+                body = r.json()
+                d = body.get("data") if isinstance(body, dict) else None
+                if isinstance(d, dict):
+                    break
+        except (requests.ConnectionError, requests.Timeout, ValueError):
             if attempt == config.API_RETRIES:
                 raise
         if attempt < config.API_RETRIES:
             time.sleep(config.API_RETRY_WAIT * (attempt + 1))
-    r.raise_for_status()
-    d = r.json()["data"]
-    if d.get("s") != "ok" or not d.get("t"):
+    else:
+        r.raise_for_status()
+    if not isinstance(d, dict) or d.get("s") != "ok" or not d.get("t"):
         return pd.DataFrame()
     return pd.DataFrame({
         "date": pd.to_datetime(d["t"], unit="s", utc=True)
