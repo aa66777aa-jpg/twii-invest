@@ -28,10 +28,6 @@ git pull                 # 取得最新的自動儀表板
 gh workflow run report   # 手動觸發（或 GitHub 網頁 Actions → report → Run workflow）
 ```
 
-本機跑的儀表板只供自己看，不要 commit／上傳 `docs/` 和 `data/`，以免覆蓋自動產生的結果；用 git 時可用 `git checkout -- docs/` 還原。
-
-用 GitHub 網頁拖曳上傳時，`.github/`、`.gitignore` 等以 `.` 開頭的檔案會被略過，改這些檔要用 git push 或網頁「Create new file」。
-
 ```text
 twii-invest/
 ├── CLAUDE.md / AGENTS.md / SPEC.md / README.md
