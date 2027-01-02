@@ -9,9 +9,10 @@ uv sync
 uv run report.py              # 產生視覺化儀表板 → docs/index.html
 uv run report.py --no-update  # 使用快取資料產生儀表板
 uv run backtest.py 2010       # 回測：純定期定額 vs 加碼規則
+uv run --group dev pytest --cov=twii --cov-report=term-missing  # 執行單元測試與覆蓋率
 ```
 
-也可用 [justfile](justfile) 快速執行（`just` 查看完整清單，例如 `just report`、`just open`、`just backtest`、`just pull`、`just restore`、`just ci`、`just check`）。
+也可用 [justfile](justfile) 快速執行（`just` 查看完整清單，例如 `just report`、`just open`、`just backtest`、`just test`、`just lint`、`just pull`、`just restore`、`just ci`、`just check`）。
 
 以上都是本機執行的指令，儀表板完全由程式依規則產生，不需要 AI 或 API key，也不需額外前端套件（自包含 HTML，可離線雙擊開啟）。
 
@@ -35,8 +36,9 @@ twii-invest/
 ├── report.py           # 產生單一視覺化儀表板 docs/index.html
 ├── backtest.py         # 回測與參數敏感度
 ├── pyproject.toml / uv.lock / justfile
-├── .github/workflows/  # report.yml：每日自動更新儀表板；pages.yml：部署 GitHub Pages
+├── .github/workflows/  # ci.yml：單元測試與覆蓋率；report.yml：每日自動更新；pages.yml：部署 GitHub Pages
 ├── twii/               # config（規則參數）、data、indicators、strategy、analysis、dashboard
+├── tests/              # pytest 單元測試（技術指標、加碼策略、分析規則、API Mock 與快取）
 ├── data/               # 日線、週線、月線快取 CSV（不進 git）
 └── docs/               # index.html（GitHub Pages 單一視覺化儀表板）
 ```

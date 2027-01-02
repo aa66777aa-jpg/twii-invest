@@ -35,3 +35,11 @@ ci:
 # 檢查所有 Python 檔案語法
 check:
     uv run --no-sync python -m py_compile report.py backtest.py twii/analysis.py twii/config.py twii/dashboard.py twii/data.py twii/indicators.py twii/strategy.py
+
+# 執行單元測試與覆蓋率檢查
+test:
+    uv run --group dev pytest --cov=twii --cov-report=term-missing
+
+# 執行測試程式碼 Lint 檢查
+lint:
+    uv run --group dev ruff check tests
